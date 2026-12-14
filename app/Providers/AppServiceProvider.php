@@ -6,10 +6,12 @@ namespace App\Providers;
 
 use App\Models\Entry;
 use App\Models\Media;
+use App\Models\ShortLink;
 use App\Models\User;
 use App\Policies\EntryPolicy;
 use App\Policies\MediaPolicy;
 use App\Policies\RolePolicy;
+use App\Policies\ShortLinkPolicy;
 use App\Policies\UserPolicy;
 use App\Support\ActivityLogger;
 use Illuminate\Auth\Events\Failed;
@@ -38,6 +40,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Role::class, RolePolicy::class);
         Gate::policy(Entry::class, EntryPolicy::class);
         Gate::policy(Media::class, MediaPolicy::class);
+        Gate::policy(ShortLink::class, ShortLinkPolicy::class);
 
         RateLimiter::for('api', function (Request $request) {
             return Limit::perMinute(60)->by($request->user()?->id ?: $request->ip());

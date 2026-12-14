@@ -76,6 +76,67 @@ class SakinaIdamanContent
     }
 
     /**
+     * @return array<int, array{slug: string, title: string, excerpt: string, meta_title: string, meta_description: string}>
+     */
+    public static function pages(): array
+    {
+        $organization = self::organization();
+        $name = $organization['name'];
+
+        return [
+            [
+                'slug' => 'home',
+                'title' => $name,
+                'excerpt' => 'Peduli Sesama. Melayani masyarakat sejak 1993.',
+                'meta_title' => $name.' — Peduli Sesama',
+                'meta_description' => 'Informasi layanan, dokter, dan berita terbaru '.$name.' di Sleman, Yogyakarta.',
+            ],
+            [
+                'slug' => 'tentang',
+                'title' => 'Tentang Kami',
+                'excerpt' => 'Profil, sejarah, visi, dan misi '.$name.'.',
+                'meta_title' => 'Tentang & Hubungi Kami — '.$name,
+                'meta_description' => 'Profil institusi, visi misi, standar mutu pelayanan, alamat lengkap, dan kontak '.$name.'.',
+            ],
+            [
+                'slug' => 'layanan',
+                'title' => 'Layanan Medis',
+                'excerpt' => 'Daftar layanan medis dan penunjang '.$name.'.',
+                'meta_title' => 'Layanan Medis — '.$name,
+                'meta_description' => 'Daftar poliklinik, IGD 24 jam, rawat inap, dan penunjang diagnostik di '.$name.'.',
+            ],
+            [
+                'slug' => 'dokter',
+                'title' => 'Dokter & Jadwal',
+                'excerpt' => 'Daftar dokter dan jadwal praktik '.$name.'.',
+                'meta_title' => 'Dokter & Jadwal Praktik — '.$name,
+                'meta_description' => 'Cari dokter spesialis dan jadwal praktik di '.$name.'.',
+            ],
+            [
+                'slug' => 'alur-pendaftaran',
+                'title' => 'Alur Pendaftaran',
+                'excerpt' => 'Panduan pendaftaran pasien '.$name.'.',
+                'meta_title' => 'Alur Pendaftaran Pasien — '.$name,
+                'meta_description' => 'Panduan langkah pendaftaran rawat jalan dan rawat inap beserta dokumen yang perlu disiapkan.',
+            ],
+            [
+                'slug' => 'karir-mitra',
+                'title' => 'Karir & Mitra',
+                'excerpt' => 'Informasi karir dan kemitraan '.$name.'.',
+                'meta_title' => 'Karir & Mitra — '.$name,
+                'meta_description' => 'Informasi lowongan serta mitra penjaminan dan rujukan '.$name.'.',
+            ],
+            [
+                'slug' => 'blog',
+                'title' => 'Informasi & Edukasi',
+                'excerpt' => 'Artikel dan pengumuman resmi '.$name.'.',
+                'meta_title' => 'Informasi & Edukasi Kesehatan — '.$name,
+                'meta_description' => 'Artikel edukasi kesehatan, informasi layanan, dan pengumuman resmi dari '.$name.'.',
+            ],
+        ];
+    }
+
+    /**
      * @return array<int, array<string, mixed>>
      */
     public static function services(): array

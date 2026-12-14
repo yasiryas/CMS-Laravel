@@ -87,15 +87,16 @@ class SakinaIdamanSeeder extends Seeder
         }
 
         $pageType = ContentType::query()->where('handle', 'page')->firstOrFail();
-        $homePage = SakinaIdamanContent::homePage();
-        $this->saveEntry($pageType, 'home', [
-            'author_id' => $author->id,
-            'title' => $homePage['title'],
-            'excerpt' => $homePage['excerpt'],
-            'content' => ['type' => 'doc', 'content' => []],
-            'meta_title' => $homePage['meta_title'],
-            'meta_description' => $homePage['meta_description'],
-        ]);
+        foreach (SakinaIdamanContent::pages() as $page) {
+            $this->saveEntry($pageType, $page['slug'], [
+                'author_id' => $author->id,
+                'title' => $page['title'],
+                'excerpt' => $page['excerpt'],
+                'content' => ['type' => 'doc', 'content' => []],
+                'meta_title' => $page['meta_title'],
+                'meta_description' => $page['meta_description'],
+            ]);
+        }
     }
 
     /**

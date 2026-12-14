@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Models\ContentType;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,6 +39,23 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
+        $contentTypes = [];
+
+        try {
+            if (Schema::hasTable('content_types')) {
+                $contentTypes = ContentType::query()
+                    ->orderBy('name')
+                    ->get(['id', 'handle', 'name'])
+                    ->map(fn (ContentType $contentType): array => [
+                        'id' => $contentType->id,
+                        'handle' => $contentType->handle,
+                        'name' => $contentType->name,
+                    ])->values()->all();
+            }
+        } catch (\Throwable) {
+            $contentTypes = [];
+        }
+
         return [
             ...parent::share($request),
             'auth' => [
@@ -54,6 +73,7 @@ class HandleInertiaRequests extends Middleware
                 'status' => $request->session()->get('status'),
             ],
             'appName' => config('app.name'),
+            'contentTypes' => $contentTypes,
         ];
     }
 }

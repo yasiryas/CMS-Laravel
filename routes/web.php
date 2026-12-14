@@ -10,10 +10,13 @@ use App\Http\Controllers\Admin\MenuController;
 use App\Http\Controllers\Admin\RedirectController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\ShortLinkController;
+use App\Http\Controllers\Admin\SiteKitController;
 use App\Http\Controllers\Admin\TaxonomyController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\FrontendController;
 use App\Http\Controllers\InstallController;
+use App\Http\Controllers\ShortLinkRedirectController;
 use App\Http\Middleware\EnsureCmsNotInstalled;
 use Illuminate\Support\Facades\Route;
 
@@ -37,6 +40,7 @@ Route::get('/blog', [FrontendController::class, 'blog'])->name('blog.index');
 Route::get('/blog/{slug}', [FrontendController::class, 'post'])->name('blog.show');
 Route::get('/search', [FrontendController::class, 'search'])->name('search');
 Route::get('/sitemap.xml', [FrontendController::class, 'sitemap'])->name('sitemap');
+Route::get('/s/{code}', ShortLinkRedirectController::class)->where('code', '[A-Za-z0-9_-]+')->name('short-links.redirect');
 Route::get('/robots.txt', [FrontendController::class, 'robots'])->name('robots');
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
@@ -79,6 +83,14 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
         Route::get('settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+
+        Route::get('site-kit', [SiteKitController::class, 'index'])->name('site-kit.index');
+        Route::put('site-kit', [SiteKitController::class, 'update'])->name('site-kit.update');
+
+        Route::get('short-links', [ShortLinkController::class, 'index'])->name('short-links.index');
+        Route::post('short-links', [ShortLinkController::class, 'store'])->name('short-links.store');
+        Route::put('short-links/{shortLink}', [ShortLinkController::class, 'update'])->name('short-links.update');
+        Route::delete('short-links/{shortLink}', [ShortLinkController::class, 'destroy'])->name('short-links.destroy');
 
         Route::get('activity-logs', [ActivityLogController::class, 'index'])->name('activity-logs.index');
     });

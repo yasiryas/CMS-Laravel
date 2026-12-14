@@ -7,6 +7,12 @@ export interface User {
     roles?: string[];
 }
 
+export interface ContentTypeNavItem {
+    id: number;
+    handle: string;
+    name: string;
+}
+
 export type PageProps<T extends Record<string, unknown> = Record<string, unknown>> = T & {
     auth: {
         user: User | null;
@@ -17,4 +23,5 @@ export type PageProps<T extends Record<string, unknown> = Record<string, unknown
         status?: string | null;
     };
     appName: string;
+    contentTypes: ContentTypeNavItem[];
 };
