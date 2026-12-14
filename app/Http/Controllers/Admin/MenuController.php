@@ -54,7 +54,12 @@ class MenuController extends Controller
     {
         $this->authorizeManage();
 
-        $menu->load(['items' => fn ($q) => $q->whereNull('parent_id')->with(['children', 'entry:id,title,slug,content_type_id'])->orderBy('sort_order')]);
+        $menu->load(['items' => fn ($q) => $q->whereNull('parent_id')->with(['children.entry:id,title,slug,content_type_id', 'entry:id,title,slug,content_type_id'])->orderBy('sort_order')]);
+
+        $allItems = MenuItem::query()
+            ->where('menu_id', $menu->id)
+            ->orderBy('sort_order')
+            ->get(['id', 'label', 'parent_id']);
 
         return Inertia::render('admin/menus/edit', [
             'menu' => [
@@ -64,7 +69,12 @@ class MenuController extends Controller
                 'location' => $menu->location,
             ],
             'items' => $menu->items->map(fn (MenuItem $item): array => $this->serializeItem($item))->values(),
-            'entries' => Entry::query()->with('contentType:id,handle,name')->published()->orderBy('title')->limit(100)->get()->map(fn (Entry $entry): array => [
+            'allItems' => $allItems->map(fn (MenuItem $item): array => [
+                'id' => $item->id,
+                'label' => $item->label,
+                'parent_id' => $item->parent_id,
+            ])->values(),
+            'entries' => Entry::query()->with('contentType:id,handle,name')->published()->orderBy('title')->limit(200)->get()->map(fn (Entry $entry): array => [
                 'id' => $entry->id,
                 'title' => $entry->title,
                 'slug' => $entry->slug,
@@ -115,7 +125,12 @@ class MenuController extends Controller
         $this->authorizeManage();
         abort_unless($item->menu_id === $menu->id, 404);
 
-        $item->update($this->itemRules($request));
+        $validated = $this->itemRules($request, $item);
+        if (($validated['parent_id'] ?? null) === null) {
+            $validated['parent_id'] = null;
+        }
+
+        $item->update($validated);
 
         return back()->with('success', 'Item menu diperbarui.');
     }
@@ -151,11 +166,17 @@ class MenuController extends Controller
     /**
      * @return array<string, mixed>
      */
-    private function itemRules(Request $request): array
+    private function itemRules(Request $request, ?MenuItem $ignore = null): array
     {
+        $request->merge([
+            'entry_id' => $request->input('entry_id') === '' ? null : $request->input('entry_id'),
+            'parent_id' => $request->input('parent_id') === '' ? null : $request->input('parent_id'),
+            'url' => $request->input('url') === '' ? null : $request->input('url'),
+        ]);
+
         $validated = $request->validate([
             'label' => ['required', 'string', 'max:120'],
-            'type' => ['required', 'string', 'in:url,page,post'],
+            'type' => ['required', 'string', 'in:url,page,post,entry'],
             'url' => ['nullable', 'string', 'max:255'],
             'entry_id' => ['nullable', 'integer', 'exists:entries,id'],
             'parent_id' => ['nullable', 'integer', 'exists:menu_items,id'],
@@ -168,8 +189,12 @@ class MenuController extends Controller
             abort(422, 'URL wajib diisi.');
         }
 
-        if (in_array($validated['type'] ?? '', ['page', 'post'], true) && blank($validated['entry_id'] ?? null)) {
-            abort(422, 'Entry wajib dipilih.');
+        if (in_array($validated['type'] ?? '', ['page', 'post', 'entry'], true) && blank($validated['entry_id'] ?? null)) {
+            abort(422, 'Konten wajib dipilih.');
+        }
+
+        if ($ignore && isset($validated['parent_id']) && (int) $validated['parent_id'] === $ignore->id) {
+            abort(422, 'Parent menu tidak valid.');
         }
 
         $validated['target'] = $validated['target'] ?? '_self';

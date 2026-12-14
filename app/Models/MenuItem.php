@@ -69,6 +69,9 @@ class MenuItem extends Model
 
         return match ($handle) {
             'post' => '/blog/'.$entry->slug,
+            'service' => '/layanan/'.$entry->slug,
+            'doctor' => '/dokter/'.$entry->slug,
+            'page' => '/'.$entry->slug,
             default => '/'.$entry->slug,
         };
     }

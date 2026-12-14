@@ -25,6 +25,10 @@ class SettingController extends Controller
                 'timezone' => Setting::getValue('timezone', config('app.timezone')),
                 'locale' => Setting::getValue('locale', config('app.locale')),
                 'contact_email' => Setting::getValue('contact_email', ''),
+                'theme_primary_color' => Setting::getValue('theme_primary_color', '#007972'),
+                'theme_background_color' => Setting::getValue('theme_background_color', '#f4f9f9'),
+                'theme_surface_color' => Setting::getValue('theme_surface_color', '#ffffff'),
+                'theme_background_image_url' => Setting::getValue('theme_background_image_url', ''),
             ],
         ]);
     }
@@ -39,10 +43,14 @@ class SettingController extends Controller
             'timezone' => ['required', 'string', 'max:64'],
             'locale' => ['required', 'string', 'max:16'],
             'contact_email' => ['nullable', 'email', 'max:255'],
+            'theme_primary_color' => ['nullable', 'string', 'max:20', 'regex:/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/'],
+            'theme_background_color' => ['nullable', 'string', 'max:20', 'regex:/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/'],
+            'theme_surface_color' => ['nullable', 'string', 'max:20', 'regex:/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/'],
+            'theme_background_image_url' => ['nullable', 'string', 'max:2048'],
         ]);
 
         foreach ($validated as $key => $value) {
-            Setting::setValue($key, $value);
+            Setting::setValue($key, is_string($value) ? trim($value) : $value);
         }
 
         ActivityLogger::log('updated', 'Pengaturan diperbarui.', null, ['keys' => array_keys($validated)]);

@@ -57,10 +57,42 @@
             fbq('track', 'PageView');
         </script>
     @endif
+    @php
+        $themePrimary = trim((string) \App\Models\Setting::getValue('theme_primary_color', ''));
+        $themeBackground = trim((string) \App\Models\Setting::getValue('theme_background_color', ''));
+        $themeSurface = trim((string) \App\Models\Setting::getValue('theme_surface_color', ''));
+        $themeBackgroundImage = trim((string) \App\Models\Setting::getValue('theme_background_image_url', ''));
+        $isHex = static fn (string $value): bool => (bool) preg_match('/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/', $value);
+        $safeUrl = static function (string $value): string {
+            if ($value === '') {
+                return '';
+            }
+            if (str_starts_with($value, '/')) {
+                return $value;
+            }
+
+            return filter_var($value, FILTER_VALIDATE_URL) ? $value : '';
+        };
+        $themeStyle = implode('; ', array_filter([
+            $isHex($themePrimary) ? "--primary: {$themePrimary}" : null,
+            $isHex($themePrimary) ? "--ring: {$themePrimary}" : null,
+            $isHex($themeBackground) ? "--background: {$themeBackground}" : null,
+            $isHex($themeSurface) ? "--surface: {$themeSurface}" : null,
+        ]));
+        $bgImage = $safeUrl($themeBackgroundImage);
+    @endphp
     @vite(['resources/css/app.css', 'resources/js/public-selects.ts'])
+    @if ($themeStyle !== '' || $bgImage !== '')
+        <style>
+            :root { {!! $themeStyle !!}; }
+            @if ($bgImage !== '')
+                body.theme-shell { background-image: linear-gradient(rgba(244,249,249,0.82), rgba(244,249,249,0.82)), url({!! json_encode($bgImage, JSON_UNESCAPED_SLASHES) !!}); background-size: cover; background-position: center; background-attachment: fixed; }
+            @endif
+        </style>
+    @endif
     @stack('head')
 </head>
-<body class="theme-shell min-h-dvh text-foreground antialiased flex flex-col">
+<body class="theme-shell min-h-dvh text-foreground antialiased flex flex-col" @if ($isHex($themeBackground)) style="background-color: {{ $themeBackground }};" @endif>
     @if (!empty($gtmId))
         <noscript><iframe src="https://www.googletagmanager.com/ns.html?id={{ $gtmId }}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     @endif
