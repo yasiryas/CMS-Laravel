@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import RichTextEditor from '@/components/editor/rich-text-editor';
+import SelectField from '@/components/admin/select-field';
 
 type SectionType =
     | 'text'
@@ -421,16 +422,14 @@ export default function SectionBuilder({ value, isHomepage, title, excerpt, medi
     function mediaSelector(id: string, currentUrl: string, onSelect: (url: string) => void) {
         return imageMedia.length > 0 ? (
             <div className="space-y-1.5">
-                <label htmlFor={id} className="block text-sm font-medium text-foreground">Pilih dari Media</label>
-                <select
+                <label id={`${id}-label`} htmlFor={id} className="block text-sm font-medium text-foreground">Pilih dari Media</label>
+                <SelectField
                     id={id}
+                    labelId={`${id}-label`}
                     value={imageMedia.some((item) => item.url === currentUrl) ? currentUrl : ''}
-                    onChange={(event) => onSelect(event.target.value)}
-                    className="h-11 w-full rounded-md border bg-background px-3 text-sm"
-                >
-                    <option value="">Pilih gambar</option>
-                    {imageMedia.map((item) => <option key={item.id} value={item.url}>{item.name}</option>)}
-                </select>
+                    options={[{ value: '', label: 'Pilih gambar' }, ...imageMedia.map((item) => ({ value: item.url, label: item.name }))]}
+                    onChange={(v) => onSelect(v)}
+                />
             </div>
         ) : <p className="text-sm text-muted-foreground">Belum ada gambar. Unggah lewat menu Media.</p>;
     }
@@ -517,11 +516,8 @@ export default function SectionBuilder({ value, isHomepage, title, excerpt, medi
                 <div className="space-y-4">
                     <FormField id={`${idPrefix}-title`} label="Judul" value={stringValue('title')} onChange={(title) => updateData({ title })} />
                     <div className="space-y-1.5">
-                        <label htmlFor={`${idPrefix}-variant`} className="block text-sm font-medium">Tampilan</label>
-                        <select id={`${idPrefix}-variant`} value={stringValue('variant') || 'bullets'} onChange={(event) => updateData({ variant: event.target.value })} className="h-11 w-full rounded-md border bg-background px-3 text-sm">
-                            <option value="bullets">Daftar</option>
-                            <option value="steps">Langkah</option>
-                        </select>
+                        <label id={`${idPrefix}-variant-label`} htmlFor={`${idPrefix}-variant`} className="block text-sm font-medium">Tampilan</label>
+                        <SelectField id={`${idPrefix}-variant`} labelId={`${idPrefix}-variant-label`} value={stringValue('variant') || 'bullets'} options={[{ value: 'bullets', label: 'Daftar' }, { value: 'steps', label: 'Langkah' }]} onChange={(v) => updateData({ variant: v })} searchable={false} />
                     </div>
                     {items.map((item, index) => (
                         <div key={index} className="flex items-start gap-2">

@@ -2,32 +2,7 @@
 
 @php
     $isPost = ($entry->contentType?->handle ?? 'post') === 'post';
-    $ogType = $isPost ? 'article' : 'website';
 @endphp
-
-@push('head')
-@if ($isPost)
-    @php
-        $articleSchema = [
-            '@context' => 'https://schema.org',
-            '@type' => 'Article',
-            'headline' => $entry->title,
-            'description' => $metaDescription ?: $entry->excerpt,
-            'datePublished' => optional($entry->published_at)->toIso8601String(),
-            'dateModified' => optional($entry->updated_at)->toIso8601String(),
-            'author' => [
-                '@type' => 'Person',
-                'name' => $entry->author?->name ?? 'Tim Medis',
-            ],
-            'publisher' => [
-                '@type' => 'Organization',
-                'name' => $hospital['name'],
-            ],
-        ];
-    @endphp
-    <script type="application/ld+json">{!! json_encode($articleSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-@endif
-@endpush
 
 @section('content')
     <article class="mx-auto max-w-4xl px-4 py-12 sm:px-6 lg:px-8">
@@ -38,7 +13,7 @@
                 <a href="{{ route('blog.index') }}" class="hover:text-foreground">Informasi</a>
                 <span aria-hidden="true">/</span>
             @endif
-            <span class="truncate text-foreground">{{ $entry->title }}</span>
+            <span class="truncate text-foreground">{{ $entry->breadcrumb_title ?: $entry->title }}</span>
         </nav>
 
         <header class="theme-hero mb-8 rounded-2xl border px-6 py-8 sm:px-8">

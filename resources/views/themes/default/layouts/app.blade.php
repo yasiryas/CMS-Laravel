@@ -3,31 +3,56 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title ?? $siteName }}</title>
-    @if (!empty($metaDescription))
-        <meta name="description" content="{{ $metaDescription }}">
+    @php
+        $resolvedTitle = $title ?? $siteName;
+        $resolvedDescription = $metaDescription ?? null;
+        $resolvedOgTitle = $ogTitle ?? $resolvedTitle;
+        $resolvedOgDescription = $ogDescription ?? $resolvedDescription;
+        $resolvedTwitterTitle = $twitterTitle ?? $resolvedOgTitle;
+        $resolvedTwitterDescription = $twitterDescription ?? $resolvedOgDescription;
+        $resolvedOgImage = $ogImage ?? null;
+        $resolvedTwitterImage = $twitterImage ?? $resolvedOgImage;
+        $resolvedRobots = $robots ?? (!empty($noindex) ? 'noindex,follow' : 'index,follow');
+        $resolvedOgType = $ogType ?? 'website';
+        $twitterHandle = trim((string) \App\Models\Setting::getValue('seo_twitter_handle', ''));
+        if ($twitterHandle !== '' && ! str_starts_with($twitterHandle, '@')) {
+            $twitterHandle = '@'.$twitterHandle;
+        }
+    @endphp
+    <title>{{ $resolvedTitle }}</title>
+    @if (!empty($resolvedDescription))
+        <meta name="description" content="{{ $resolvedDescription }}">
     @endif
     @if (!empty($canonical))
         <link rel="canonical" href="{{ $canonical }}">
     @endif
-    @if (!empty($noindex))
-        <meta name="robots" content="noindex,follow">
-    @endif
-    <meta property="og:type" content="{{ $ogType ?? 'website' }}">
-    <meta property="og:title" content="{{ $title ?? $siteName }}">
-    @if (!empty($metaDescription))
-        <meta property="og:description" content="{{ $metaDescription }}">
+    <meta name="robots" content="{{ $resolvedRobots }}">
+    <meta property="og:locale" content="{{ str_replace('-', '_', app()->getLocale()) }}">
+    <meta property="og:type" content="{{ $resolvedOgType }}">
+    <meta property="og:site_name" content="{{ $siteName }}">
+    <meta property="og:title" content="{{ $resolvedOgTitle }}">
+    @if (!empty($resolvedOgDescription))
+        <meta property="og:description" content="{{ $resolvedOgDescription }}">
     @endif
     @if (!empty($canonical))
         <meta property="og:url" content="{{ $canonical }}">
     @endif
-    @if (!empty($ogImage))
-        <meta property="og:image" content="{{ $ogImage }}">
+    @if (!empty($resolvedOgImage))
+        <meta property="og:image" content="{{ $resolvedOgImage }}">
     @endif
-    <meta name="twitter:card" content="{{ !empty($ogImage) ? 'summary_large_image' : 'summary' }}">
-    <meta name="twitter:title" content="{{ $title ?? $siteName }}">
-    @if (!empty($metaDescription))
-        <meta name="twitter:description" content="{{ $metaDescription }}">
+    <meta name="twitter:card" content="{{ !empty($resolvedTwitterImage) ? 'summary_large_image' : 'summary' }}">
+    @if ($twitterHandle !== '')
+        <meta name="twitter:site" content="{{ $twitterHandle }}">
+    @endif
+    <meta name="twitter:title" content="{{ $resolvedTwitterTitle }}">
+    @if (!empty($resolvedTwitterDescription))
+        <meta name="twitter:description" content="{{ $resolvedTwitterDescription }}">
+    @endif
+    @if (!empty($resolvedTwitterImage))
+        <meta name="twitter:image" content="{{ $resolvedTwitterImage }}">
+    @endif
+    @if (!empty($seoJsonLd))
+        <script type="application/ld+json">{!! json_encode($seoJsonLd, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) !!}</script>
     @endif
     @php
         $gaId = (string) \App\Models\Setting::getValue('google_analytics_id', '');

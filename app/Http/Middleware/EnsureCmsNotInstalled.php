@@ -4,19 +4,21 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Http\Controllers\InstallController;
+use App\Support\Install\InstallationStatus;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureCmsNotInstalled
 {
+    public function __construct(private readonly InstallationStatus $status) {}
+
     public function handle(Request $request, Closure $next): Response
     {
-        if (app()->runningUnitTests() || ! InstallController::isInstalled()) {
-            return $next($request);
+        if ($this->status->isInstalled()) {
+            return redirect()->route('home');
         }
 
-        return abort(403, 'CMS sudah terinstal. Instalasi tidak dapat dijalankan ulang.');
+        return $next($request);
     }
 }

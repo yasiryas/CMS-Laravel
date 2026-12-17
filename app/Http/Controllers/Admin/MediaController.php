@@ -16,6 +16,13 @@ use Inertia\Response;
 
 class MediaController extends Controller
 {
+    private const MAX_FILE_SIZE_KB = 20480;
+
+    /**
+     * @var list<string>
+     */
+    private const ALLOWED_MIMES = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'pdf', 'mp4', 'webm'];
+
     public function index(Request $request): Response
     {
         $this->authorize('viewAny', Media::class);
@@ -40,7 +47,7 @@ class MediaController extends Controller
         $this->authorize('create', Media::class);
 
         $validated = $request->validate([
-            'file' => ['required', 'file', 'max:20480', 'mimes:jpg,jpeg,png,gif,webp,svg,pdf,mp4,webm'],
+            'file' => ['required', 'file', 'max:'.self::MAX_FILE_SIZE_KB, 'mimes:'.implode(',', self::ALLOWED_MIMES)],
             'folder' => ['nullable', 'string', 'max:120'],
             'alt' => ['nullable', 'string', 'max:255'],
             'caption' => ['nullable', 'string', 'max:255'],

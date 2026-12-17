@@ -1,23 +1,5 @@
 @extends('themes.default.layouts.app')
 
-@push('head')
-@php
-    $physicianSchema = [
-        '@context' => 'https://schema.org',
-        '@type' => 'Physician',
-        'name' => $doctor['name'],
-        'medicalSpecialty' => $doctor['specialty'],
-        'description' => $metaDescription ?: $doctor['excerpt'],
-        'url' => route('doctors.show', $doctor['slug']),
-        'worksFor' => [
-            '@type' => 'Hospital',
-            'name' => $hospital['name'],
-        ],
-    ];
-@endphp
-<script type="application/ld+json">{!! json_encode($physicianSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-@endpush
-
 @section('content')
     @php
         $initials = collect(explode(' ', preg_replace('/^(dr\.|prof\.)\s*/i', '', $doctor['name'])))

@@ -24,6 +24,7 @@ class Entry extends Model
         'title',
         'slug',
         'excerpt',
+        'focus_keyword',
         'content',
         'fields',
         'status',
@@ -35,6 +36,16 @@ class Entry extends Model
         'meta_description',
         'canonical_url',
         'og_image',
+        'og_title',
+        'og_description',
+        'twitter_title',
+        'twitter_description',
+        'twitter_image',
+        'schema_type',
+        'breadcrumb_title',
+        'cornerstone',
+        'robots_nofollow',
+        'robots_advanced',
         'noindex',
     ];
 
@@ -50,6 +61,9 @@ class Entry extends Model
             'published_at' => 'datetime',
             'scheduled_at' => 'datetime',
             'noindex' => 'boolean',
+            'cornerstone' => 'boolean',
+            'robots_nofollow' => 'boolean',
+            'robots_advanced' => 'array',
         ];
     }
 

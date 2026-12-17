@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import AppLayout from '@/components/admin/app-layout';
 import PageHeader from '@/components/admin/page-header';
 import SelectField from '@/components/admin/select-field';
+import SeoPanel from '@/components/admin/seo-panel';
 import RichTextEditor from '@/components/editor/rich-text-editor';
 import SectionBuilder, { toLegacyDocument } from '@/components/editor/section-builder';
 import type { PageProps } from '@/types';
@@ -12,9 +13,39 @@ type Option = { id: number; name: string; handle?: string };
 type TermOption = { id: number; name: string; taxonomy?: string };
 type StatusOption = { value: string; label: string };
 type Revision = { id: number; note?: string | null; created_at?: string | null; user?: string | null };
-type Entry = { id: number; content_type_id: number; type_handle?: string; title: string; slug: string; excerpt?: string | null; content: Record<string, unknown> | null; status: string; published_at?: string | null; scheduled_at?: string | null; term_ids: number[]; meta_title?: string | null; meta_description?: string | null; canonical_url?: string | null; og_image?: string | null; noindex?: boolean; revisions?: Revision[] } | null;
+type Entry = {
+    id: number;
+    content_type_id: number;
+    type_handle?: string;
+    title: string;
+    slug: string;
+    excerpt?: string | null;
+    content: Record<string, unknown> | null;
+    status: string;
+    published_at?: string | null;
+    scheduled_at?: string | null;
+    term_ids: number[];
+    focus_keyword?: string | null;
+    meta_title?: string | null;
+    meta_description?: string | null;
+    canonical_url?: string | null;
+    og_image?: string | null;
+    og_title?: string | null;
+    og_description?: string | null;
+    twitter_title?: string | null;
+    twitter_description?: string | null;
+    twitter_image?: string | null;
+    schema_type?: string | null;
+    breadcrumb_title?: string | null;
+    cornerstone?: boolean;
+    robots_nofollow?: boolean;
+    robots_advanced?: { noarchive?: boolean; nosnippet?: boolean; noimageindex?: boolean } | null;
+    noindex?: boolean;
+    revisions?: Revision[];
+} | null;
 type MediaItem = { id: number; url: string; name: string; mime_type: string };
-type Props = PageProps<{ entry: Entry; contentTypes: Option[]; statuses: StatusOption[]; terms: TermOption[]; media: MediaItem[] }>;
+type MediaPayload = { media: MediaItem[]; current_page: number; last_page: number; total: number };
+type Props = PageProps<{ entry: Entry; contentTypes: Option[]; statuses: StatusOption[]; terms: TermOption[]; media: MediaPayload }>;
 
 function EntryFormContent({ entry, contentTypes, statuses, terms, media }: Props) {
     const isEdit = !!entry;
@@ -38,10 +69,25 @@ function EntryFormContent({ entry, contentTypes, statuses, terms, media }: Props
         published_at: entry?.published_at ?? '',
         scheduled_at: entry?.scheduled_at ?? '',
         term_ids: entry?.term_ids ?? [] as number[],
+        focus_keyword: entry?.focus_keyword ?? '',
         meta_title: entry?.meta_title ?? '',
         meta_description: entry?.meta_description ?? '',
         canonical_url: entry?.canonical_url ?? '',
         og_image: entry?.og_image ?? '',
+        og_title: entry?.og_title ?? '',
+        og_description: entry?.og_description ?? '',
+        twitter_title: entry?.twitter_title ?? '',
+        twitter_description: entry?.twitter_description ?? '',
+        twitter_image: entry?.twitter_image ?? '',
+        schema_type: entry?.schema_type ?? '',
+        breadcrumb_title: entry?.breadcrumb_title ?? '',
+        cornerstone: Boolean(entry?.cornerstone),
+        robots_nofollow: Boolean(entry?.robots_nofollow),
+        robots_advanced: {
+            noarchive: Boolean(entry?.robots_advanced?.noarchive),
+            nosnippet: Boolean(entry?.robots_advanced?.nosnippet),
+            noimageindex: Boolean(entry?.robots_advanced?.noimageindex),
+        },
         noindex: entry?.noindex ?? false,
     });
 
@@ -99,6 +145,46 @@ function EntryFormContent({ entry, contentTypes, statuses, terms, media }: Props
 
     function toggleTerm(id: number) {
         form.setData('term_ids', form.data.term_ids.includes(id) ? form.data.term_ids.filter((t) => t !== id) : [...form.data.term_ids, id]);
+    }
+
+    const [mediaPage, setMediaPage] = useState(1);
+    const [mediaSearch, setMediaSearch] = useState('');
+    const [allMedia, setAllMedia] = useState<MediaItem[]>(media.media);
+    const [mediaLoading, setMediaLoading] = useState(false);
+    const [mediaHasMore, setMediaHasMore] = useState(media.current_page < media.last_page);
+
+    function loadMoreMedia() {
+        if (mediaLoading || !mediaHasMore) return;
+        setMediaLoading(true);
+        const nextPage = mediaPage + 1;
+        router.get('/admin/entries/load-media', { page: nextPage, search: mediaSearch }, {
+            only: ['media'],
+            onSuccess: (page) => {
+                const payload = page.props.media as MediaPayload;
+                setAllMedia((prev) => [...prev, ...payload.media]);
+                setMediaPage(payload.current_page);
+                setMediaHasMore(payload.current_page < payload.last_page);
+                setMediaLoading(false);
+            },
+            onError: () => setMediaLoading(false),
+        });
+    }
+
+    function searchMedia(query: string) {
+        setMediaSearch(query);
+        setMediaPage(1);
+        setMediaLoading(true);
+        router.get('/admin/entries/load-media', { page: 1, search: query }, {
+            only: ['media'],
+            onSuccess: (page) => {
+                const payload = page.props.media as MediaPayload;
+                setAllMedia(payload.media);
+                setMediaPage(payload.current_page);
+                setMediaHasMore(payload.current_page < payload.last_page);
+                setMediaLoading(false);
+            },
+            onError: () => setMediaLoading(false),
+        });
     }
 
     function previewEntry() {
@@ -178,9 +264,10 @@ function EntryFormContent({ entry, contentTypes, statuses, terms, media }: Props
             </div>
 
             <form onSubmit={submit} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-                <div className="space-y-4 rounded-lg border bg-background p-6">
-                    <div>
-                        <label className="mb-1 block text-sm font-medium" htmlFor="title">Judul</label>
+                <div className="space-y-4">
+                    <div className="space-y-4 rounded-lg border bg-background p-6">
+                        <div>
+                            <label className="mb-1 block text-sm font-medium" htmlFor="title">Judul</label>
                         <input id="title" value={form.data.title} onChange={(e) => form.setData('title', e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm outline-none ring-ring focus:ring-2" required />
                         {form.errors.title ? <p className="mt-1 text-sm text-red-600">{form.errors.title}</p> : null}
                     </div>
@@ -203,7 +290,7 @@ function EntryFormContent({ entry, contentTypes, statuses, terms, media }: Props
                                 isHomepage={isHomepage}
                                 title={form.data.title}
                                 excerpt={form.data.excerpt}
-                                media={media}
+                                media={allMedia}
                                 onChange={(value) => {
                                     setContentTypeError(null);
                                     setSlugError(null);
@@ -211,13 +298,43 @@ function EntryFormContent({ entry, contentTypes, statuses, terms, media }: Props
                                 }}
                             />
                         ) : (
-                            <RichTextEditor value={form.data.content} onChange={(value) => form.setData('content', value)} media={media} />
+                            <RichTextEditor value={form.data.content} onChange={(value) => form.setData('content', value)} media={allMedia} />
                         )}
                         {form.errors.content ? <p className="mt-1 text-sm text-red-600">{form.errors.content}</p> : null}
                     </div>
                 </div>
 
-                <div className="space-y-4">
+                    <SeoPanel
+                        data={{
+                            focus_keyword: form.data.focus_keyword,
+                            meta_title: form.data.meta_title,
+                            meta_description: form.data.meta_description,
+                            canonical_url: form.data.canonical_url,
+                            og_image: form.data.og_image,
+                            og_title: form.data.og_title,
+                            og_description: form.data.og_description,
+                            twitter_title: form.data.twitter_title,
+                            twitter_description: form.data.twitter_description,
+                            twitter_image: form.data.twitter_image,
+                            schema_type: form.data.schema_type,
+                            breadcrumb_title: form.data.breadcrumb_title,
+                            cornerstone: form.data.cornerstone,
+                            robots_nofollow: form.data.robots_nofollow,
+                            robots_advanced: form.data.robots_advanced,
+                            noindex: form.data.noindex,
+                        }}
+                        context={{
+                            title: form.data.title,
+                            slug: form.data.slug,
+                            excerpt: form.data.excerpt,
+                            content: form.data.content,
+                        }}
+                        media={allMedia}
+                        onChange={(patch) => form.setData(patch)}
+                    />
+                </div>
+
+                <div className="space-y-4 xl:sticky xl:top-6 xl:self-start">
                     <div className="rounded-lg border bg-background p-5 space-y-4">
                         <div>
                             <label id="content_type_id-label" className="mb-1 block text-sm font-medium" htmlFor="content_type_id">Tipe</label>
@@ -248,27 +365,6 @@ function EntryFormContent({ entry, contentTypes, statuses, terms, media }: Props
                             <label className="mb-1 block text-sm font-medium" htmlFor="scheduled_at">Jadwalkan</label>
                             <input id="scheduled_at" type="datetime-local" value={form.data.scheduled_at} onChange={(e) => form.setData('scheduled_at', e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm" />
                         </div>
-                    </div>
-
-                    <div className="rounded-lg border bg-background p-5 space-y-3">
-                        <p className="text-sm font-medium">SEO</p>
-                        <div>
-                            <label className="mb-1 block text-sm font-medium" htmlFor="meta_title">Meta title</label>
-                            <input id="meta_title" value={form.data.meta_title} onChange={(e) => form.setData('meta_title', e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm" />
-                        </div>
-                        <div>
-                            <label className="mb-1 block text-sm font-medium" htmlFor="meta_description">Meta description</label>
-                            <textarea id="meta_description" value={form.data.meta_description} onChange={(e) => form.setData('meta_description', e.target.value)} className="min-h-20 w-full rounded-md border px-3 py-2 text-sm" />
-                        </div>
-                        <div>
-                            <label className="mb-1 block text-sm font-medium" htmlFor="canonical_url">Canonical URL</label>
-                            <input id="canonical_url" value={form.data.canonical_url} onChange={(e) => form.setData('canonical_url', e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm" />
-                        </div>
-                        <div>
-                            <label className="mb-1 block text-sm font-medium" htmlFor="og_image">OG image URL</label>
-                            <input id="og_image" value={form.data.og_image} onChange={(e) => form.setData('og_image', e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm" />
-                        </div>
-                        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.data.noindex} onChange={(e) => form.setData('noindex', e.target.checked)} /> Noindex</label>
                     </div>
 
                     <div className="rounded-lg border bg-background p-5">

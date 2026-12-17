@@ -14,6 +14,9 @@ use App\Policies\RolePolicy;
 use App\Policies\ShortLinkPolicy;
 use App\Policies\UserPolicy;
 use App\Support\ActivityLogger;
+use App\Support\Install\EnvironmentFile;
+use App\Support\Install\InstallationStatus;
+use App\Support\Install\InstallLock;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Logout;
@@ -31,7 +34,19 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        //
+        $this->app->singleton(EnvironmentFile::class, fn (): EnvironmentFile => new EnvironmentFile(
+            base_path('.env'),
+            base_path('.env.example'),
+            storage_path('app/install/backups'),
+        ));
+
+        $this->app->singleton(InstallLock::class, fn (): InstallLock => new InstallLock(
+            storage_path('app/cms_installed'),
+        ));
+
+        $this->app->singleton(InstallationStatus::class, fn ($app): InstallationStatus => new InstallationStatus(
+            $app->make(InstallLock::class),
+        ));
     }
 
     public function boot(): void

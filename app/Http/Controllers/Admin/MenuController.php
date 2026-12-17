@@ -54,7 +54,7 @@ class MenuController extends Controller
     {
         $this->authorizeManage();
 
-        $menu->load(['items' => fn ($q) => $q->whereNull('parent_id')->with(['children.entry:id,title,slug,content_type_id', 'entry:id,title,slug,content_type_id'])->orderBy('sort_order')]);
+        $menu->load($this->menuItemsEagerLoad());
 
         $allItems = MenuItem::query()
             ->where('menu_id', $menu->id)
@@ -219,6 +219,25 @@ class MenuController extends Controller
             'sort_order' => $item->sort_order,
             'is_active' => $item->is_active,
             'children' => $item->children->map(fn (MenuItem $child): array => $this->serializeItem($child))->values(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function menuItemsEagerLoad(): array
+    {
+        return [
+            'items' => fn ($query) => $query
+                ->whereNull('parent_id')
+                ->where('is_active', true)
+                ->with([
+                    'entry:id,title,slug,content_type_id',
+                    'children' => fn ($q) => $q
+                        ->where('is_active', true)
+                        ->with('entry:id,title,slug,content_type_id'),
+                ])
+                ->orderBy('sort_order'),
         ];
     }
 

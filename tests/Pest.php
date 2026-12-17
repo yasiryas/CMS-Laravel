@@ -15,8 +15,18 @@ use Tests\TestCase;
 */
 
 pest()->extend(TestCase::class)
-    ->use(RefreshDatabase::class)
-    ->in('Feature');
+    ->in('Feature', 'Unit');
+
+pest()->use(RefreshDatabase::class)
+    ->in(
+        'Feature/*.php',
+        'Feature/Admin',
+        'Feature/Api',
+        'Feature/Auth',
+        'Feature/Frontend',
+        'Feature/Install/InstallSetupStepsTest.php',
+        'Feature/Install/InstallRunStepTest.php',
+    );
 
 /*
 |--------------------------------------------------------------------------

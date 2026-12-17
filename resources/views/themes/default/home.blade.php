@@ -1,27 +1,5 @@
 @extends('themes.default.layouts.app')
 
-@push('head')
-@php
-    $hospitalSchema = [
-        '@context' => 'https://schema.org',
-        '@type' => 'Hospital',
-        'name' => $hospital['name'],
-        'description' => $metaDescription ?: $hospital['tagline'],
-        'url' => route('home'),
-        'telephone' => $hospital['phone'],
-        'address' => [
-            '@type' => 'PostalAddress',
-            'streetAddress' => $hospital['address'],
-            'addressCountry' => 'ID',
-        ],
-    ];
-    if ($hospital['email'] !== '') {
-        $hospitalSchema['email'] = $hospital['email'];
-    }
-@endphp
-<script type="application/ld+json">{!! json_encode($hospitalSchema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}</script>
-@endpush
-
 @section('content')
     @if ($homeLayout !== null)
         @include('themes.default.partials.section-builder', ['sections' => $homeLayout['sections']])

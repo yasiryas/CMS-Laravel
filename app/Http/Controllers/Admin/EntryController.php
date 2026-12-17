@@ -15,7 +15,9 @@ use App\Models\Media;
 use App\Models\Term;
 use App\Support\ActivityLogger;
 use App\Support\ContentLayout;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -24,6 +26,8 @@ use Inertia\Response;
 
 class EntryController extends Controller
 {
+    private const PARAGRAPH_SPLIT_REGEX = '/\R{2,}/';
+
     public function index(): Response
     {
         $this->authorize('viewAny', Entry::class);
@@ -91,6 +95,14 @@ class EntryController extends Controller
         ]);
     }
 
+    public function loadMedia(Request $request): JsonResponse
+    {
+        $page = (int) $request->integer('page', 1);
+        $search = $request->string('search')->toString();
+
+        return response()->json($this->mediaLibrary($page, $search ?: null));
+    }
+
     public function store(StoreEntryRequest $request): RedirectResponse
     {
         $data = $this->payload($request->validated());
@@ -129,10 +141,21 @@ class EntryController extends Controller
                 'status' => $entry->status->value,
                 'published_at' => $entry->published_at?->format('Y-m-d\TH:i'),
                 'scheduled_at' => $entry->scheduled_at?->format('Y-m-d\TH:i'),
+                'focus_keyword' => $entry->focus_keyword,
                 'meta_title' => $entry->meta_title,
                 'meta_description' => $entry->meta_description,
                 'canonical_url' => $entry->canonical_url,
                 'og_image' => $entry->og_image,
+                'og_title' => $entry->og_title,
+                'og_description' => $entry->og_description,
+                'twitter_title' => $entry->twitter_title,
+                'twitter_description' => $entry->twitter_description,
+                'twitter_image' => $entry->twitter_image,
+                'schema_type' => $entry->schema_type,
+                'breadcrumb_title' => $entry->breadcrumb_title,
+                'cornerstone' => (bool) $entry->cornerstone,
+                'robots_nofollow' => (bool) $entry->robots_nofollow,
+                'robots_advanced' => $entry->robots_advanced ?? [],
                 'noindex' => $entry->noindex,
                 'term_ids' => $entry->terms->pluck('id')->values(),
                 'revisions' => $entry->revisions()->latest('created_at')->limit(10)->get()->map(fn (EntryRevision $revision): array => [
@@ -245,7 +268,7 @@ class EntryController extends Controller
         if (blank($content) && $contentText !== '') {
             $content = [
                 'type' => 'doc',
-                'content' => collect(preg_split("/\R{2,}/", trim($contentText)) ?: [])
+                'content' => collect(preg_split(self::PARAGRAPH_SPLIT_REGEX, trim($contentText)) ?: [])
                     ->filter()
                     ->map(fn (string $paragraph): array => [
                         'type' => 'paragraph',
@@ -264,6 +287,7 @@ class EntryController extends Controller
             'title' => $validated['title'],
             'slug' => $slug,
             'excerpt' => $validated['excerpt'] ?? null,
+            'focus_keyword' => $validated['focus_keyword'] ?? null,
             'content' => $content,
             'status' => $status,
             'published_at' => $publishedAt,
@@ -272,25 +296,52 @@ class EntryController extends Controller
             'meta_description' => $validated['meta_description'] ?? null,
             'canonical_url' => $validated['canonical_url'] ?? null,
             'og_image' => $validated['og_image'] ?? null,
+            'og_title' => $validated['og_title'] ?? null,
+            'og_description' => $validated['og_description'] ?? null,
+            'twitter_title' => $validated['twitter_title'] ?? null,
+            'twitter_description' => $validated['twitter_description'] ?? null,
+            'twitter_image' => $validated['twitter_image'] ?? null,
+            'schema_type' => $validated['schema_type'] ?? null,
+            'breadcrumb_title' => $validated['breadcrumb_title'] ?? null,
+            'cornerstone' => (bool) ($validated['cornerstone'] ?? false),
+            'robots_nofollow' => (bool) ($validated['robots_nofollow'] ?? false),
+            'robots_advanced' => collect($validated['robots_advanced'] ?? [])
+                ->only(['noarchive', 'nosnippet', 'noimageindex'])
+                ->map(fn (mixed $value): bool => (bool) $value)
+                ->filter()
+                ->all() ?: null,
             'noindex' => (bool) ($validated['noindex'] ?? false),
         ];
     }
 
     /**
-     * @return array<int, array<string, mixed>>
+     * @return array{media: array<int, array<string, mixed>>, current_page: int, last_page: int, total: int}
      */
-    private function mediaLibrary(): array
+    private function mediaLibrary(int $page = 1, ?string $search = null): array
     {
-        return Media::query()
-            ->latest()
-            ->limit(60)
-            ->get()
-            ->map(fn (Media $media): array => [
+        $perPage = 24;
+        $query = Media::query()->latest();
+
+        if ($search !== null && $search !== '') {
+            $query->where(function ($q) use ($search): void {
+                $q->where('original_name', 'like', "%{$search}%")
+                    ->orWhere('folder', 'like', "%{$search}%");
+            });
+        }
+
+        $paginator = $query->paginate($perPage, ['*'], 'page', $page);
+
+        return [
+            'media' => $paginator->getCollection()->map(fn (Media $media): array => [
                 'id' => $media->id,
                 'url' => $media->url,
                 'name' => $media->original_name,
                 'mime_type' => $media->mime_type,
-            ])->values()->all();
+            ])->values()->all(),
+            'current_page' => $paginator->currentPage(),
+            'last_page' => $paginator->lastPage(),
+            'total' => $paginator->total(),
+        ];
     }
 
     private function storeRevision(Entry $entry, ?int $userId, string $note): void

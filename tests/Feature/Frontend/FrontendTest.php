@@ -19,7 +19,7 @@ beforeEach(function (): void {
 test('home banner uses rounded outer shell', function (): void {
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee('theme-hero mx-4 mt-4 overflow-hidden rounded-2xl border sm:mx-6 lg:mx-auto lg:max-w-7xl lg:rounded-3xl', false);
+        ->assertSee('theme-hero mx-4 mt-0 overflow-hidden border sm:mx-6 lg:mx-auto lg:max-w-7xl', false);
 });
 
 test('home page renders published posts', function (): void {
@@ -55,7 +55,7 @@ test('public pages use local Sakina images and show verified private insurers in
     $this->get(route('home'))
         ->assertOk()
         ->assertSee('/images/sakina-idaman/logo-sakina.png', false)
-        ->assertSee('/images/sakina-idaman/beranda-min.jpg', false)
+        ->assertSee('/images/sakina-idaman/melayani-jaminan.jpg', false)
         ->assertDontSee('Terakreditasi Paripurna')
         ->assertDontSee('LARS DHP');
 
@@ -370,7 +370,7 @@ test('homepage statistics section respects its configured item limit', function 
 test('hospital theme pages and json-ld render correctly', function (): void {
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee('"@type":"Hospital"', false)
+        ->assertSee('"@type":"MedicalOrganization"', false)
         ->assertSee('Layanan Medis')
         ->assertSee('Tim Dokter Spesialis');
 

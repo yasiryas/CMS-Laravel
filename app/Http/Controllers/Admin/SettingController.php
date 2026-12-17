@@ -29,6 +29,13 @@ class SettingController extends Controller
                 'theme_background_color' => Setting::getValue('theme_background_color', '#f4f9f9'),
                 'theme_surface_color' => Setting::getValue('theme_surface_color', '#ffffff'),
                 'theme_background_image_url' => Setting::getValue('theme_background_image_url', ''),
+                'seo_separator' => Setting::getValue('seo_separator', '—'),
+                'seo_twitter_handle' => Setting::getValue('seo_twitter_handle', ''),
+                'seo_default_og_image' => Setting::getValue('seo_default_og_image', ''),
+                'seo_organization_type' => Setting::getValue('seo_organization_type', 'MedicalOrganization'),
+                'seo_enable_schema' => (bool) Setting::getValue('seo_enable_schema', true),
+                'seo_enable_breadcrumbs' => (bool) Setting::getValue('seo_enable_breadcrumbs', true),
+                'seo_social_profiles' => Setting::getValue('seo_social_profiles', ''),
             ],
         ]);
     }
@@ -47,6 +54,13 @@ class SettingController extends Controller
             'theme_background_color' => ['nullable', 'string', 'max:20', 'regex:/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/'],
             'theme_surface_color' => ['nullable', 'string', 'max:20', 'regex:/^#([A-Fa-f0-9]{3}|[A-Fa-f0-9]{6})$/'],
             'theme_background_image_url' => ['nullable', 'string', 'max:2048'],
+            'seo_separator' => ['nullable', 'string', 'max:10'],
+            'seo_twitter_handle' => ['nullable', 'string', 'max:60'],
+            'seo_default_og_image' => ['nullable', 'string', 'max:2048'],
+            'seo_organization_type' => ['nullable', 'string', 'in:MedicalOrganization,Hospital,Organization,LocalBusiness'],
+            'seo_enable_schema' => ['nullable', 'boolean'],
+            'seo_enable_breadcrumbs' => ['nullable', 'boolean'],
+            'seo_social_profiles' => ['nullable', 'string', 'max:1000'],
         ]);
 
         foreach ($validated as $key => $value) {
